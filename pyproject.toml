@@ -26,6 +26,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Scientific/Engineering :: Physics",
 ]
 
@@ -116,6 +117,9 @@ scikit-learn = { version = "~=1.9.0", channel = "conda-forge" }
 
 [tool.pixi.feature.sklearn110.dependencies]
 scikit-learn = { version = "~=1.10.0", channel = "conda-forge" }
+# pin the newest Python we claim to support to the newest scikit-learn environment,
+# so that the claim is actually exercised by the CI rather than left to the solver
+python = "3.15.*"
 
 [tool.pixi.feature.lint.tasks]
 lint = { cmd = "pre-commit install && pre-commit run -v --all-files --show-diff-on-failure" }
