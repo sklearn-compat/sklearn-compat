@@ -53,6 +53,25 @@ None of the utilities already provided by `sklearn-compat` breaks with
 changes in `scikit-learn` 1.10 that affect the implementation and the tests of
 your estimators, and the new utilities we expose for it.
 
+#### Comparing scikit-learn versions
+
+`scikit-learn` 1.10 is the first release with a two-digit minor version, and version
+strings compare lexicographically: `"1.10.0" < "1.4"` is `True`, while
+`parse_version("1.10.0") < parse_version("1.4")` is `False`. Code doing
+`sklearn.__version__ < "1.4"` therefore silently takes the wrong branch as soon as
+1.10 is installed (this is what broke `mlxtend` 0.25.0 on 1.10).
+
+We expose `sklearn_version`, a `packaging.version.Version` object, together with
+`parse_version`, so that the comparison is done correctly whatever the installed
+version:
+
+``` py
+from sklearn_compat import parse_version, sklearn_version
+
+if sklearn_version < parse_version("1.4"):
+    ...
+```
+
 #### `is_pandas_df` function
 
 The private helper `is_pandas_df` is now removed from `sklearn.utils._dataframe`
