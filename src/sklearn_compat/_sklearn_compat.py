@@ -22,7 +22,44 @@ from typing import Callable, Literal
 import sklearn
 from sklearn.utils.fixes import parse_version
 
-sklearn_version = parse_version(parse_version(sklearn.__version__).base_version)
+# `packaging.version.Version`, without adding a `packaging` dependency
+_BaseVersion = type(parse_version("1.0"))
+
+
+class _SklearnVersion(_BaseVersion):
+    """Version of the installed scikit-learn, comparable with plain strings.
+
+    Version strings compare lexicographically: `"1.10.0" < "1.4"` is True, which
+    broke maintained libraries (e.g. mlxtend 0.25.0) as soon as scikit-learn 1.10
+    was installed. Comparing against `sklearn_version` is always semantic, even
+    with the `sklearn_version < "1.4"` spelling.
+    """
+
+    __hash__ = _BaseVersion.__hash__  # defining `__eq__` below would drop it
+
+    def _coerce(self, other):
+        return parse_version(other) if isinstance(other, str) else other
+
+    def __lt__(self, other):
+        return super().__lt__(self._coerce(other))
+
+    def __le__(self, other):
+        return super().__le__(self._coerce(other))
+
+    def __gt__(self, other):
+        return super().__gt__(self._coerce(other))
+
+    def __ge__(self, other):
+        return super().__ge__(self._coerce(other))
+
+    def __eq__(self, other):
+        return super().__eq__(self._coerce(other))
+
+    def __ne__(self, other):
+        return super().__ne__(self._coerce(other))
+
+
+sklearn_version = _SklearnVersion(parse_version(sklearn.__version__).base_version)
 
 
 ########################################################################################

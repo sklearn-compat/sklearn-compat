@@ -1,8 +1,8 @@
 from sklearn_compat.utils.fixes import (
-    _is_gil_enabled,
     _IS_32BIT,
     _IS_WASM,
     _in_unstable_openblas_configuration,
+    _is_gil_enabled,
 )
 
 

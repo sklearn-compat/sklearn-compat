@@ -61,16 +61,22 @@ strings compare lexicographically: `"1.10.0" < "1.4"` is `True`, while
 `sklearn.__version__ < "1.4"` therefore silently takes the wrong branch as soon as
 1.10 is installed (this is what broke `mlxtend` 0.25.0 on 1.10).
 
-We expose `sklearn_version`, a `packaging.version.Version` object, together with
-`parse_version`, so that the comparison is done correctly whatever the installed
-version:
+We therefore expose `sklearn_version`, which compares correctly with both spellings,
+whatever the installed version, and `parse_version` if you prefer to be explicit:
 
 ``` py
 from sklearn_compat import parse_version, sklearn_version
 
-if sklearn_version < parse_version("1.4"):
+if sklearn_version < "1.4":          # semantic comparison: works as intended
+    ...
+
+if sklearn_version < parse_version("1.4"):   # equivalent
     ...
 ```
+
+`sklearn_version` is available both from the package and from the vendored
+`_sklearn_compat.py` file, so fixing your comparisons does not depend on how you use
+`sklearn-compat`. Do not compare `sklearn.__version__` itself: it is a raw string.
 
 #### `is_pandas_df` function
 
