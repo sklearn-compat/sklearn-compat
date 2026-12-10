@@ -13,7 +13,7 @@ authors = [
 ]
 requires-python = ">=3.8"  # imposed by scikit-learn > 1.2
 dependencies = [
-    "scikit-learn>=1.2,<1.10",
+    "scikit-learn>=1.2,<1.11",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",
@@ -26,6 +26,7 @@ classifiers = [
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Scientific/Engineering :: Physics",
 ]
 
@@ -66,7 +67,7 @@ channels = ["conda-forge/label/scikit-learn_rc", "conda-forge"]
 platforms = ["linux-64", "osx-arm64", "osx-64", "win-64"]
 
 [tool.pixi.dependencies]
-scikit-learn = ">=1.2,<1.10"
+scikit-learn = ">=1.2,<1.11"
 
 [tool.pixi.pypi-dependencies]
 sklearn_compat = { path = ".", editable = true }
@@ -114,6 +115,12 @@ scikit-learn = { version = "~=1.8.0", channel = "conda-forge" }
 [tool.pixi.feature.sklearn19.dependencies]
 scikit-learn = { version = "~=1.9.0", channel = "conda-forge" }
 
+[tool.pixi.feature.sklearn110.dependencies]
+scikit-learn = { version = "~=1.10.0", channel = "conda-forge" }
+# pin the newest Python we claim to support to the newest scikit-learn environment,
+# so that the claim is actually exercised by the CI rather than left to the solver
+python = "3.15.*"
+
 [tool.pixi.feature.lint.tasks]
 lint = { cmd = "pre-commit install && pre-commit run -v --all-files --show-diff-on-failure" }
 
@@ -133,6 +140,7 @@ ci-sklearn16 = ["tests", "lint", "sklearn16"]
 ci-sklearn17 = ["tests", "lint", "sklearn17"]
 ci-sklearn18 = ["tests", "lint", "sklearn18"]
 ci-sklearn19 = ["tests", "lint", "sklearn19"]
+ci-sklearn110 = ["tests", "lint", "sklearn110"]
 
 [tool.black]
 line-length = 88

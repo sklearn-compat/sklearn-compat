@@ -46,17 +46,45 @@ from path.to._sklearn_compat import any_function
 
 where `_sklearn_compat` is the vendored version of `sklearn-compat` in your project.
 
-### Upgrading to scikit-learn 1.9
+### Upgrading to scikit-learn 1.10
+
+None of the utilities already provided by `sklearn-compat` breaks with
+`scikit-learn` 1.10, so your code keeps working without changes. Below are the
+changes in `scikit-learn` 1.10 that affect the implementation and the tests of
+your estimators, and the new utilities we expose for it.
+
+#### Comparing scikit-learn versions
+
+`scikit-learn` 1.10 is the first release with a two-digit minor version, and version
+strings compare lexicographically: `"1.10.0" < "1.4"` is `True`, while
+`parse_version("1.10.0") < parse_version("1.4")` is `False`. Code doing
+`sklearn.__version__ < "1.4"` therefore silently takes the wrong branch as soon as
+1.10 is installed (this is what broke `mlxtend` 0.25.0 on 1.10).
+
+We therefore expose `sklearn_version`, which compares correctly with both spellings,
+whatever the installed version, and `parse_version` if you prefer to be explicit:
+
+``` py
+from sklearn_compat import parse_version, sklearn_version
+
+if sklearn_version < "1.4":          # semantic comparison: works as intended
+    ...
+
+if sklearn_version < parse_version("1.4"):   # equivalent
+    ...
+```
+
+`sklearn_version` is available both from the package and from the vendored
+`_sklearn_compat.py` file, so fixing your comparisons does not depend on how you use
+`sklearn-compat`. Do not compare `sklearn.__version__` itself: it is a raw string.
 
 #### `is_pandas_df` function
 
-The private helper `is_pandas_df` is being removed from `sklearn.utils._dataframe`
-(it is replaced internally by `narwhals.dependencies.is_pandas_dataframe`). This
-removal is not part of `scikit-learn` 1.9 itself but is already merged on the
-development branch and will land in a future release. We keep providing a
-dependency-free backport (using feature detection, so it transparently uses the
-native implementation while it is still available) so that you can keep using it
-across all supported `scikit-learn` versions:
+The private helper `is_pandas_df` is now removed from `sklearn.utils._dataframe`
+(it is replaced internally by `narwhals.dependencies.is_pandas_dataframe`). We
+provide a dependency-free backport (using feature detection, so it transparently
+uses the native implementation while it is still available) so that you can keep
+using it across all supported `scikit-learn` versions:
 
 ``` py
 from sklearn_compat.utils._dataframe import is_pandas_df
@@ -64,15 +92,107 @@ from sklearn_compat.utils._dataframe import is_pandas_df
 is_pandas_df(X)
 ```
 
+#### `_is_gil_enabled` function
+
+The function `sklearn.utils.fixes._is_gil_enabled` has been added in
+`scikit-learn` 1.10. We backport it so that you can decide whether to rely on the
+GIL on all supported versions:
+
+``` py
+from sklearn_compat.utils.fixes import _is_gil_enabled
+
+_is_gil_enabled()
+```
+
+#### `array_device` function
+
+The private helper `sklearn.utils._array_api.device` has been renamed to
+`array_device` in `scikit-learn` 1.10 (the former name is gone). We expose the new
+name for all supported versions:
+
+``` py
+from sklearn_compat.utils._array_api import array_device
+
+array_device(X)
+```
+
+#### `AutoRequestMixin` class
+
+`scikit-learn` 1.10 introduced auto-requesting of metadata, enabled with
+`sklearn.set_config(enable_metadata_auto_requests=True)`. Third-party estimators
+opt in by inheriting from `AutoRequestMixin`. On `scikit-learn` < 1.10, we provide
+a no-op mixin so that you can inherit from it unconditionally:
+
+``` py
+from sklearn_compat.utils.metadata_routing import AutoRequestMixin
+
+class MyEstimator(AutoRequestMixin, BaseEstimator):
+    ...
+```
+
+Be aware that the auto-requesting itself only happens on `scikit-learn` 1.10+, and
+that `enable_metadata_auto_requests` is not a valid `sklearn.set_config` keyword
+before 1.10.
+
+#### `_check_targets` function
+
+`sklearn.metrics._classification._check_targets` gained `xp` and `device`
+parameters in `scikit-learn` 1.10. Our wrapper accepts them on all supported
+versions (they are ignored before 1.10) and keeps returning 5 values
+`(y_type, unique_labels, y_true, y_pred, sample_weight)`.
+
+#### New checks in `check_estimator`
+
+`check_callback_support` is a new check in `scikit-learn` 1.10, but it is not part
+of the default suite; opt into it if your estimator supports `sklearn.callback`.
+Note that `check_estimator_internal_state_unchanged_by_inference`, which pickles the
+estimator before and after each inference method and fails if anything changed, is
+only on the development branch and is not part of `scikit-learn` 1.10.
+
+#### `check_array_api_input` testing helper
+
+In `sklearn.utils.estimator_checks`, the `array_namespace` and `device_name`
+parameters of `check_array_api_input` were renamed to `X_ns_and_device` and
+`other_ns_and_device`, and `check_array_api_mixed_inputs` was removed (the same
+check still runs in `check_estimator` and can still be named in
+`expected_failed_checks`). We do not provide an adapter for these: update your test
+suite, or branch on the `scikit-learn` version.
+
+#### `_encode` and `_set_output.get_columns`
+
+Two private helpers that some libraries replicate changed:
+
+- `sklearn.utils._encode._encode` lost its `check_unknown` parameter in favor of
+  `return_diff`, and it now always encodes unknown values as `-1`;
+  `_check_unknown` was removed;
+- `sklearn.utils._set_output.get_columns` was removed (containers no longer accept
+  a callable for `columns`).
+
+#### `check_array` with `copy=False` and `force_writeable=True`
+
+When the input is a pandas `DataFrame` or `Series` returned read-only by
+Copy-on-Write, `check_array` now always copies instead of making the array
+writeable, so the user data is never modified in place. No action needed on your
+side, but you may see one more copy.
+
+#### Callbacks
+
+`scikit-learn` 1.10 reworked the callback API introduced in 1.9:
+`AutoPropagatedCallback` was renamed `AutoPropagatedCallbackMixin`, custom
+callbacks must subclass `FitCallback`, `on_fit_task_begin` and `on_fit_task_end`
+no longer take a `metadata` dict, and `ScoringMonitor` replaces `scoring` by
+`scoring_train` and `scoring_val`. We do not provide an adapter for the callback
+API: write your callback for each supported version, or support 1.10+ only.
+
+### Upgrading to scikit-learn 1.9
+
 #### `_convert_container` testing helper
 
 The private testing helper `sklearn.utils._testing._convert_container` is subject to
-two breaking changes:
+two breaking changes, both of them in `scikit-learn` 1.9:
 
-- the `columns_name` parameter was renamed to `column_names` (already in
-  `scikit-learn` 1.9);
-- the `"dataframe"` value of `constructor_name` was renamed to `"pandas"` (merged on
-  the development branch, lands in a future release).
+- the `columns_name` parameter was renamed to `column_names`;
+- the `"dataframe"` value of `constructor_name` was renamed to `"pandas"`.
 
 We provide a wrapper that accepts both the old and the new spellings, regardless of
 the installed `scikit-learn` version. So code like:
