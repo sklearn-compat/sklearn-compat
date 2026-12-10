@@ -4,7 +4,23 @@ from sklearn import config_context
 from sklearn.base import BaseEstimator, ClassifierMixin, MetaEstimatorMixin, clone
 
 from sklearn_compat._sklearn_compat import parse_version, sklearn_version
-from sklearn_compat.utils.metadata_routing import _raise_for_params, process_routing
+from sklearn_compat.utils.metadata_routing import (
+    AutoRequestMixin,
+    _raise_for_params,
+    process_routing,
+)
+
+
+def test_auto_request_mixin():
+    """Check that `AutoRequestMixin` can always be inherited from.
+
+    On scikit-learn >= 1.10, it is the native mixin; below, it is a no-op.
+    """
+
+    class MyEstimator(AutoRequestMixin, BaseEstimator):
+        pass
+
+    assert isinstance(MyEstimator(), BaseEstimator)
 
 
 @pytest.mark.skipif(
