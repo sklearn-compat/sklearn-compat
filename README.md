@@ -118,12 +118,11 @@ versions (they are ignored before 1.10) and keeps returning 5 values
 
 #### New checks in `check_estimator`
 
-`check_estimator_internal_state_unchanged_by_inference` is a new check that runs
-by default: it pickles the estimator and its attributes before and after each
-inference method and fails if anything changed. If your estimator caches something
-at `predict` time (a `joblib` memory-mapped array for instance), add it to your
-`expected_failed_checks`. `check_callback_support` is also new, but it is not part
+`check_callback_support` is a new check in `scikit-learn` 1.10, but it is not part
 of the default suite; opt into it if your estimator supports `sklearn.callback`.
+Note that `check_estimator_internal_state_unchanged_by_inference`, which pickles the
+estimator before and after each inference method and fails if anything changed, is
+only on the development branch and is not part of `scikit-learn` 1.10.
 
 #### `check_array_api_input` testing helper
 
