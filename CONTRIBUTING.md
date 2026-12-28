@@ -43,7 +43,7 @@ git commit -m "chore: update pixi.lock"
 ## Branch protection
 
 The `main` branch is protected:
-- Pull requests require 1 approval, except `@glemaitre` can bypass the required-PR rule (including direct pushes)
+- Pull requests require 1 approval
 - Stale reviews are dismissed when new commits are pushed
 - Force pushes and branch deletions are blocked
 - Linear history is required (no merge commits)
